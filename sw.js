@@ -1,12 +1,35 @@
-const V = 'wia-v6';
+const V = 'wia-v7';
 const PUSH_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+function sdb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('wia-files',1); r.onupgradeneeded=()=>{ const db=r.result; if(!db.objectStoreNames.contains('f')) db.createObjectStore('f'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function sput(db,k,v){ return new Promise((res,rej)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+async function handleShare(req){
+  const target = new URL('./#/save', self.registration.scope);
+  try {
+    const form = await req.formData();
+    const id = 'sh' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const files = (form.getAll('files') || []).filter(f => f && typeof f !== 'string' && f.size);
+    const meta = { id, title: String(form.get('title') || ''), text: String(form.get('text') || ''), link: String(form.get('url') || ''), files: [] };
+    const db = await sdb();
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i]; const key = 'share-' + id + '-' + i;
+      await sput(db, key, f);
+      meta.files.push({ key, name: f.name || ('image' + i), type: f.type || '', size: f.size });
+    }
+    await sput(db, 'share-meta-' + id, new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+    return Response.redirect(target.href + '?shared=' + id, 303);
+  } catch (err) {
+    return Response.redirect(target.href + '?shared=', 303);
+  }
+}
+
 self.addEventListener('fetch', e => {
   const r = e.request;
+  if (r.method === 'POST' && r.url.startsWith(self.location.origin) && new URL(r.url).pathname.endsWith('/share')) { e.respondWith(handleShare(r)); return; }
   if (r.method !== 'GET' || !r.url.startsWith(self.location.origin)) return;
   e.respondWith(
     fetch(r, { cache: 'no-cache' }).then(res => { const c = res.clone(); caches.open(V).then(ca => ca.put(r, c)); return res; })
