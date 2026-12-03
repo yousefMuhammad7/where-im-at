@@ -1,4 +1,4 @@
-const V = 'wia-v5';
+const V = 'wia-v6';
 const PUSH_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
@@ -27,7 +27,7 @@ self.addEventListener('push', e => {
     await self.registration.showNotification(title, {
       body,
       icon: './icons/icon-192-v2.png',
-      badge: './icons/badge-96-v2.png',
+      badge: './icons/badge-96-v3.png',
       dir: 'rtl',
       lang: 'ar',
       tag: 'wia-nudge',
