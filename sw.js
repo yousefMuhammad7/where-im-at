@@ -1,4 +1,4 @@
-const V = 'wia-v8';
+const V = 'wia-v9';
 const PUSH_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
@@ -31,10 +31,25 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method === 'POST' && r.url.startsWith(self.location.origin) && new URL(r.url).pathname.endsWith('/share')) { e.respondWith(handleShare(r)); return; }
   if (r.method !== 'GET' || !r.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    fetch(r, { cache: 'no-cache' }).then(res => { const c = res.clone(); caches.open(V).then(ca => ca.put(r, c)); return res; })
-      .catch(() => caches.match(r).then(m => m || caches.match('./index.html')))
-  );
+  if (r.headers.get('range') || /\.(webm|mp4)(\?|$)/.test(r.url)) return;
+  const u = new URL(r.url);
+  const shell = r.mode === 'navigate' || /\/(index\.html|sw\.js)?$/.test(u.pathname) || u.pathname.endsWith('/sw.js');
+  const store = (res) => { if (res && res.status === 200) { const c = res.clone(); caches.open(V).then(ca => ca.put(r, c)); } return res; };
+  if (shell) {
+    // page shell: newest from network, but never wait more than 2.5s for it
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const t = setTimeout(() => { caches.match(r).then(m => { if (m && !done) { done = true; resolve(m); } }); }, 2500);
+      fetch(r, { cache: 'no-cache' }).then(res => { clearTimeout(t); store(res); if (!done) { done = true; resolve(res); } })
+        .catch(() => { clearTimeout(t); caches.match(r).then(m => m || caches.match('./index.html')).then(m => { if (!done) { done = true; resolve(m || Response.error()); } }); });
+    }));
+    return;
+  }
+  // assets: instant from cache, refreshed in the background
+  e.respondWith(caches.match(r).then(m => {
+    const net = fetch(r, { cache: 'no-cache' }).then(store).catch(() => m);
+    return m || net.then(x => x || Response.error());
+  }));
 });
 
 // pushes arrive empty on purpose: fetch the line the worker prepared
