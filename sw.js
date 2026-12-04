@@ -46,6 +46,14 @@ self.addEventListener('push', e => {
       const j = await r.json();
       if (j && j.title) title = j.title;
       if (j && j.body) body = j.body;
+      if (j && j.item && j.item.id && j.item.t) {
+        try {
+          const db = await sdb();
+          await sput(db, 'inbox-' + String(j.item.id).slice(0, 60), new Blob([JSON.stringify(j.item)], { type: 'application/json' }));
+          const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+          for (const c of all) { if (c.url.indexOf(self.registration.scope) === 0) { try { c.postMessage({ type: 'wia-item' }); } catch (err) {} } }
+        } catch (err) {}
+      }
     } catch (err) {}
     await self.registration.showNotification(title, {
       body,
