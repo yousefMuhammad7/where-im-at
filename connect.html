@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Connect Where I'm At</title>
+<style>
+html,body{margin:0;height:100%;background:#0c0c0e;color:#f3e7d6;font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center}
+.box{max-width:320px}
+h1{font-size:21px;font-weight:700;margin:0 0 10px}
+p{margin:0;color:#b5a58c;font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="box"><h1 id="t">Connecting…</h1><p id="m">One moment.</p></div></div>
+<script>
+(function () {
+  var API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var h = document.getElementById('t'), m = document.getElementById('m');
+  if (!t) { h.textContent = 'Link incomplete'; m.textContent = 'Ask for a fresh connect link.'; return; }
+  fetch(API + '/connect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: t }) })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (res) {
+      if (!res.ok || !res.j || !res.j.ok || !res.j.k) { h.textContent = 'Link already used'; m.textContent = 'Ask for a fresh connect link.'; return; }
+      try { localStorage.setItem('wia.synck', res.j.k); } catch (e) {}
+      h.textContent = 'Connected';
+      m.textContent = 'Opening the app…';
+      setTimeout(function () { location.replace('./'); }, 900);
+    })
+    .catch(function () { h.textContent = 'Could not connect'; m.textContent = 'Check your connection and open the link again.'; });
+})();
+</script>
+</body>
+</html>

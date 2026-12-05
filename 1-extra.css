@@ -1,0 +1,5 @@
+.app.focus .note{font-family:CV,cursive!important;font-size:28px!important;letter-spacing:0}
+@media(min-width:1024px){
+div[style*="margin-top: auto"]{margin-top:0!important;padding-top:0!important}
+div[style*="margin-top: auto"] > .btn{width:260px!important;margin:22px auto 0!important;display:flex!important;height:56px!important;border-radius:14px!important;background:transparent!important;border:1.5px solid var(--yellow)!important;color:var(--yellow)!important;font-family:CV,cursive!important;font-size:30px!important;font-weight:700!important;letter-spacing:.02em!important}
+}

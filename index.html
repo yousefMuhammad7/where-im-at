@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0c0e" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon-192.png" />
+<title>Where I'm At</title>
+  <script>
+  (function () {
+    var HOST = 'where-im-at-push.yousefmuhammad217.workers.dev';
+    var f = window.fetch;
+    if (!f) return;
+    window.fetch = function (u, o) {
+      try {
+        var s = typeof u === 'string' ? u : (u && u.url) || '';
+        if (s.indexOf(HOST) >= 0 && /\/(sync|file|filelist|apps)\?/.test(s)) {
+          var k = null;
+          try { k = localStorage.getItem('wia.synck'); } catch (e) {}
+          if (!k) return Promise.resolve(new Response('{"ok":false,"err":401}', { status: 401, headers: { 'content-type': 'application/json' } }));
+          if (k) {
+            var n = s.replace(/([?&]k=)[^&]*/, '$1' + encodeURIComponent(k));
+            if (n !== s) { u = typeof u === 'string' ? n : new Request(n, u); }
+          }
+        }
+      } catch (e) {}
+      return f.call(this, u, o);
+    };
+  })();
+  </script>
+  <script type="module" crossorigin src="./1-build58.js"></script>
+  <link rel="stylesheet" crossorigin href="./2-up_css18.css">
+  <link rel="stylesheet" href="./5-extra.css">
+    <style>html.w #root{visibility:hidden}#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0c0c0e;z-index:5}html:not(.w) #boot{display:none}#boot i{display:block;width:26px;height:26px;border-radius:50%;border:2.5px solid #3a3a3f;border-top-color:#f6c90e;animation:bspin .9s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#boot i{animation:none}}</style>
+  <script>document.documentElement.className+=' w';setTimeout(function(){document.documentElement.classList.remove('w')},2800)</script>
+  <link rel="preload" href="./3-4-caveat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./4-9-nunito-var.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body><div id="boot" aria-hidden="true"><i></i></div><div id="root"></div></body>
+</html>
