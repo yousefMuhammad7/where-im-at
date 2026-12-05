@@ -22,6 +22,7 @@
         if (s.indexOf(HOST) >= 0 && /\/(sync|file|filelist|apps)\?/.test(s)) {
           var k = null;
           try { k = localStorage.getItem('wia.synck'); } catch (e) {}
+          if (!k) return Promise.resolve(new Response('{"ok":false,"err":401}', { status: 401, headers: { 'content-type': 'application/json' } }));
           if (k) {
             var n = s.replace(/([?&]k=)[^&]*/, '$1' + encodeURIComponent(k));
             if (n !== s) { u = typeof u === 'string' ? n : new Request(n, u); }
@@ -32,13 +33,13 @@
     };
   })();
   </script>
-  <script type="module" crossorigin src="./2-bundle50.js"></script>
-  <link rel="stylesheet" crossorigin href="./1-index-deploy15.css">
+  <script type="module" crossorigin src="./1-build51.js"></script>
+  <link rel="stylesheet" crossorigin href="./2-up_css16.css">
   <link rel="stylesheet" href="./5-extra.css">
-    <style>html.w #root{visibility:hidden}</style>
+    <style>html.w #root{visibility:hidden}#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0c0c0e;z-index:5}html:not(.w) #boot{display:none}#boot i{display:block;width:26px;height:26px;border-radius:50%;border:2.5px solid #3a3a3f;border-top-color:#f6c90e;animation:bspin .9s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#boot i{animation:none}}</style>
   <script>document.documentElement.className+=' w';setTimeout(function(){document.documentElement.classList.remove('w')},2800)</script>
-  <link rel="preload" href="./4-caveat.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="./9-nunito-var.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./3-4-caveat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./4-9-nunito-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
-<body><div id="root"></div></body>
+<body><div id="boot" aria-hidden="true"><i></i></div><div id="root"></div></body>
 </html>
