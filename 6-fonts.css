@@ -1,0 +1,42 @@
+/* ---- plain font option: Allo for Latin and digits, Cairo for Arabic ----
+   Bundled here so the app keeps working offline. Hand stays Caveat/Nunito and
+   Clean stays the system stack; this file only adds the third option. */
+@font-face {
+  font-family: 'Allo';
+  src: url('./1-allo-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Allo';
+  src: url('./2-allo-600.woff2') format('woff2');
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Allo';
+  src: url('./3-allo-800.woff2') format('woff2');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cairo';
+  src: url('./4-cairo-arabic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+html[data-font=plain],
+html[data-font=plain] *,
+html[data-font=plain] .hck .hm,
+html[data-font=plain] .hck .hs,
+html[data-font=plain] .app.focus .note,
+html[data-font=plain] .note,
+html[data-font=plain] .brknice,
+html[data-font=plain] .brkclock {
+  font-family: 'Allo', 'Cairo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif !important;
+  letter-spacing: normal;
+}
