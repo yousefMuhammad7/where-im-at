@@ -646,6 +646,7 @@
     if (!m || starting) return;
     var s = readStore();
     if (!s) return;
+    if (s.active) return; /* a session is already running: just show it, never restart it */
     var t = (s.tasks || []).filter(function (x) { return x.id === m[1]; })[0];
     var mins = t && +t.est > 0 ? +t.est : (+((s.settings || {}).goalMin) || 45);
     starting = true;
@@ -653,7 +654,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
     try { root.WIA_NOTIFY.onSessionStart(new Date()); } catch (e2) {}
     try { sessionStorage.setItem('wia.focusStart', m[1]); } catch (e3) {}
-    try { location.hash = '#/focus'; } catch (e4) {}
+    try { location.hash = '#/focus/' + m[1]; } catch (e4) {}
     /* the app holds its own copy of the store in memory, so pick the new one up */
     setTimeout(function () { try { location.reload(); } catch (e5) {} }, 60);
   }
@@ -783,6 +784,124 @@
       }
     } catch (e) {}
   }
+  /* ---- native study session bridge (Android wrapper). No-op in a plain browser. ---- */
+  var ssPushed = { on: false, running: false, taskId: null };
+  var ssWant = null, ssGoing = false, ssInit = false;
+  function SS() { try { return root.StudySession || null; } catch (e) { return null; } }
+  function ssHas() { var b = SS(); return !!(b && typeof b.start === 'function'); }
+  function ssTaskTitle(s, id) {
+    try {
+      var t = (s.tasks || []).filter(function (x) { return x.id === id; })[0];
+      return t && t.title ? String(t.title) : '';
+    } catch (e) { return ''; }
+  }
+  /* app -> native: mirror what he does in the app */
+  function ssPush() {
+    if (!ssHas()) return;
+    var s = readStore(); if (!s) return;
+    var b = SS();
+    var a = s.active || null;
+    var running = !!(a && a.running);
+    if (!a) {
+      if (ssPushed.on) { try { if (b.stop) b.stop(); } catch (e) {} }
+      ssPushed = { on: false, running: false, taskId: null };
+      return;
+    }
+    if (!ssPushed.on && !ssInit) {
+      /* first look after a launch: if the wrapper already holds this session,
+         follow its clock instead of starting a second one */
+      var st0 = ssState();
+      if (st0 && (st0.running || st0.paused)) {
+        ssPushed = { on: true, running: st0.running, taskId: a.taskId || null };
+        ssInit = true;
+        if (st0.running !== running) { try { ssReconcile(); } catch (e0) {} }
+        return;
+      }
+    }
+    ssInit = true;
+    if (ssPushed.on && (a.taskId || null) !== ssPushed.taskId) {
+      try { if (b.stop) b.stop(); } catch (e) {}
+      ssPushed = { on: false, running: false, taskId: null };
+    }
+    if (!ssPushed.on) {
+      var subject = ssTaskTitle(s, a.taskId) || 'Free session';
+      var dur = Math.round(+(a.modeMs || 0)) || 0;
+      try { b.start({ subject: subject, durationMs: dur }); } catch (e) {}
+      ssPushed = { on: true, running: running, taskId: a.taskId || null };
+      return;
+    }
+    if (running !== ssPushed.running) {
+      try { running ? b.resume() : b.pause(); } catch (e) {}
+      ssPushed.running = running;
+    }
+  }
+  function ssState() {
+    var b = SS(); if (!b || typeof b.getState !== 'function') return null;
+    var st = null;
+    try { st = b.getState(); } catch (e) { return null; }
+    if (!st || typeof st !== 'object') return null;
+    var k = String(st.state || st.status || '').toLowerCase();
+    var running = typeof st.running === 'boolean' ? st.running : (k === 'running' || k === 'active' || k === 'started');
+    var paused = typeof st.paused === 'boolean' ? st.paused : (k === 'paused');
+    var ended = st.active === false || k === 'ended' || k === 'stopped' || k === 'finished' || k === 'idle' || k === 'none' || k === 'complete';
+    if (ended) { running = false; paused = false; }
+    return { state: k, running: running, paused: paused, ended: ended };
+  }
+  function ssToggle() { return document.querySelector('.controls .round') || document.querySelector('.dk-pause'); }
+  function ssEndBtn() { return document.querySelector('.controls .end') || document.querySelector('.dk-endlink'); }
+  /* native -> app: run the app's own pause/resume/end so its data stays exact */
+  function ssApply(want) {
+    try {
+      if (want === 'end') {
+        var e = ssEndBtn();
+        if (e) { e.click(); ssWant = null; return true; }
+        return false;
+      }
+      var t = ssToggle();
+      if (t) { t.click(); ssWant = null; return true; }
+      return false;
+    } catch (err) { return false; }
+  }
+  function ssReconcile() {
+    if (!ssHas()) return;
+    var st = ssState(); if (!st) return;
+    var s = readStore(); if (!s) return;
+    var a = s.active || null;
+    if (!a) { ssWant = null; return; }
+    if (st.ended) ssWant = 'end';
+    else if (st.paused && a.running) ssWant = 'pause';
+    else if (st.running && !a.running) ssWant = 'resume';
+    else { ssWant = null; return; }
+    ssApplyOrGo();
+  }
+  function ssApplyOrGo() {
+    if (!ssWant || document.hidden) return;
+    if (ssApply(ssWant)) return;
+    if (ssGoing) return;
+    ssGoing = true;
+    var back = location.hash || '#/';
+    var a = (readStore() || {}).active || {};
+    try { location.hash = '#/focus/' + (a.taskId || 'free'); } catch (e) {}
+    setTimeout(function () {
+      if (!ssApply(ssWant)) ssWant = null;
+      setTimeout(function () {
+        ssGoing = false;
+        if (back && location.hash !== back) { try { location.hash = back; } catch (e2) {} }
+      }, 400);
+    }, 700);
+  }
+  function ssBoot() {
+    try {
+      var b = SS();
+      if (b && typeof b.addListener === 'function') {
+        b.addListener('stateChanged', function () { try { ssReconcile(); } catch (e) {} });
+      }
+    } catch (e) {}
+    setTimeout(function () { try { ssReconcile(); } catch (e4) {} }, 700);
+    try { ssPush(); } catch (e2) {}
+    setInterval(function () { try { ssPush(); } catch (e3) {} }, 1000);
+  }
+
   /* ---- home: the goal card's third stat shows today's focus, not the streak ---- */
   function fmtHM(m) {
     m = Math.max(0, Math.round(+m || 0));
@@ -828,7 +947,7 @@
       heatmapFix();
       var mo = new MutationObserver(function () {
         if (hmTimer) return;
-        hmTimer = setTimeout(function () { hmTimer = null; heatmapDefault(); goalCardFix(); }, 80);
+        hmTimer = setTimeout(function () { hmTimer = null; heatmapDefault(); goalCardFix(); if (ssWant) ssApply(ssWant); }, 80);
       });
       mo.observe(document.body, { childList: true, subtree: true });
       heatmapDefault();
@@ -846,8 +965,9 @@
     try { prevActive = (readStore() || {}).active || null; } catch (e) {}
     routeFocus();
     watchHeatmap();
+    try { ssBoot(); } catch (e8) {}
     window.addEventListener('hashchange', routeFocus);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { watch(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { watch(); try { ssReconcile(); ssPush(); } catch (e9) {} } });
     window.addEventListener('pageshow', function () { refresh(); });
     setInterval(watch, 20000);
     setInterval(function () { try { deskCheck(); } catch (e6) {} }, 1000);
@@ -862,5 +982,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
 
-  root.WIA_NOTIFY_APP = { refresh: refresh, watch: watch, routeFocus: routeFocus, testLine: testLine, deskCheck: deskCheck, deskAsk: deskAsk };
+  root.WIA_NOTIFY_APP = { refresh: refresh, watch: watch, routeFocus: routeFocus, testLine: testLine, deskCheck: deskCheck, deskAsk: deskAsk, ssPush: ssPush, ssReconcile: ssReconcile, ssState: ssState };
 })(typeof window !== 'undefined' ? window : globalThis);
