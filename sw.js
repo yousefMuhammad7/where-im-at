@@ -1,7 +1,9 @@
-const V = 'wia-v9';
+const V = 'wia-v10';
+const BUILD = '71';
 const PUSH_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('message', e => { try { if (e.data === 'SKIP_WAITING') self.skipWaiting(); } catch (err) {} });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -36,13 +38,15 @@ self.addEventListener('fetch', e => {
   const shell = r.mode === 'navigate' || /\/(index\.html|sw\.js)?$/.test(u.pathname) || u.pathname.endsWith('/sw.js');
   const store = (res) => { if (res && res.status === 200) { const c = res.clone(); caches.open(V).then(ca => ca.put(r, c)); } return res; };
   if (shell) {
-    // page shell: newest from network, but never wait more than 2.5s for it
-    e.respondWith(new Promise(resolve => {
-      let done = false;
-      const t = setTimeout(() => { caches.match(r).then(m => { if (m && !done) { done = true; resolve(m); } }); }, 2500);
-      fetch(r, { cache: 'no-cache' }).then(res => { clearTimeout(t); store(res); if (!done) { done = true; resolve(res); } })
-        .catch(() => { clearTimeout(t); caches.match(r).then(m => m || caches.match('./index.html')).then(m => { if (!done) { done = true; resolve(m || Response.error()); } }); });
-    }));
+    // page shell: always from the network, so a deploy lands on the next launch.
+    // the cache is only a fallback for offline, or for a network that hangs past 8s.
+    e.respondWith((async () => {
+      const net = fetch(r, { cache: 'reload' }).then(res => { store(res); return res; });
+      const slow = new Promise((_, rej) => setTimeout(() => rej(new Error('shell-timeout')), 8000));
+      try { return await Promise.race([net, slow]); } catch (err) {}
+      const m = (await caches.match(r)) || (await caches.match('./index.html'));
+      return m || Response.error();
+    })());
     return;
   }
   // assets: instant from cache, refreshed in the background
