@@ -76,9 +76,43 @@
   })();
   </script>
   <script>
+  /* one-time: the extra 45-minute session on 2026-12-06 that was never studied.
+     It is the only 45-minute row that day starting between the end of his 04:12
+     run and 15:14, and none of his four real runs start in that window. It is
+     removed the way the app removes a session (sdel, so sync keeps it out) and
+     kept in dupArchive. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || o.dup45Fix1) return;
+      if (!Array.isArray(o.sessions)) { o.dup45Fix1 = 1; localStorage.setItem('wia.v1', JSON.stringify(o)); return; }
+      var lo = 1796524531863, hi = 1796562840000, cand = [];
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || s.date !== '2026-12-06') continue;
+        if (Math.round(Number(s.secs) || 0) !== 2700) continue;
+        var st = Number(s.start) || 0;
+        if (st <= lo || st > hi) continue;
+        cand.push(s);
+      }
+      if (cand.length === 1) {
+        var gone = cand[0];
+        o.sessions = o.sessions.filter(function (x) { return x !== gone; });
+        o.sdel = o.sdel || {};
+        o.sdel[gone.id] = Date.now();
+        o.dupArchive = (o.dupArchive || []).concat([gone]).slice(-200);
+      }
+      o.dup45Fix1 = 1;
+      localStorage.setItem('wia.v1', JSON.stringify(o));
+    } catch (e) {}
+  })();
+  </script>
+  <script>
   /* update path: a new deploy must land on the next launch, without a cache clear. */
   (function () {
-    var B = '76';
+    var B = '77';
     window.WIA_BUILD = B;
     try {
       if ('serviceWorker' in navigator) {
@@ -111,7 +145,7 @@
     });
   })();
   </script>
-  <script src="./2-14-notify76.js?v=76"></script>
+  <script src="./2-15-notify77.js?v=77"></script>
   <script type="module" crossorigin src="./1-build58.js?v=58"></script>
   <link rel="stylesheet" crossorigin href="./2-up_css18.css?v=18">
   <link rel="stylesheet" href="./5-extra.css?v=5">
