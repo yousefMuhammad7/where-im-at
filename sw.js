@@ -1,5 +1,5 @@
-const V = 'wia-v12';
-const BUILD = '75';
+const V = 'wia-v13';
+const BUILD = '76';
 const PUSH_API = 'https://where-im-at-push.yousefmuhammad217.workers.dev';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
