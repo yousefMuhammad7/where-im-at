@@ -94,6 +94,291 @@
         if (!s || s.date !== '2026-12-06') continue;
         if (Math.round(Number(s.secs) || 0) !== 2700) continue;
         var st = Number(s.start) || 0;
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0c0e" />
+<meta http-equiv="Cache-Control" content="no-store" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon-192.png" />
+<title>Where I'm At</title>
+  <script>
+  (function () {
+    var HOST = 'where-im-at-push.yousefmuhammad217.workers.dev';
+    var f = window.fetch;
+    if (!f) return;
+    window.fetch = function (u, o) {
+      try {
+        var s = typeof u === 'string' ? u : (u && u.url) || '';
+        if (s.indexOf(HOST) >= 0 && /\/(sync|file|filelist|apps)\?/.test(s)) {
+          var k = null;
+          try { k = localStorage.getItem('wia.synck'); } catch (e) {}
+          if (!k) return Promise.resolve(new Response('{"ok":false,"err":401}', { status: 401, headers: { 'content-type': 'application/json' } }));
+          if (k) {
+            var n = s.replace(/([?&]k=)[^&]*/, '$1' + encodeURIComponent(k));
+            if (n !== s) { u = typeof u === 'string' ? n : new Request(n, u); }
+          }
+        }
+      } catch (e) {}
+      return f.call(this, u, o);
+    };
+  })();
+  </script>
+  <script>
+  /* one run, one row: if two live copies of the app both saved the same session,
+     the extra row is dropped before the app reads the store, so today's total
+     cannot double. The dropped row is kept in dupArchive and recorded in sdel,
+     the same way the app records its own deletes, so nothing is lost. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw || raw.length < 3) return;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.sessions) || o.sessions.length < 2) return;
+      var keep = [], arch = Array.isArray(o.dupArchive) ? o.dupArchive : [], gone = 0;
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || !s.id) continue;
+        var at = -1;
+        for (var k = 0; k < keep.length; k++) {
+          var t = keep[k];
+          if (!t || t.manual || s.manual) continue;
+          if ((t.date || '') !== (s.date || '')) continue;
+          if ((t.taskId || '') !== (s.taskId || '')) continue;
+          var x = Number(t.start) || 0, y = Number(s.start) || 0;
+          if (!x || !y || Math.abs(x - y) > 3000) continue;
+          at = k; break;
+        }
+        if (at < 0) { keep.push(s); continue; }
+        var was = keep[at];
+        var loser = (Number(s.secs) || 0) > (Number(was.secs) || 0) ? was : s;
+        if (loser === was) keep[at] = s;
+        arch.push(loser);
+        o.sdel = o.sdel || {};
+        o.sdel[loser.id] = Date.now();
+        gone++;
+      }
+      if (!gone) return;
+      o.sessions = keep;
+      o.dupArchive = arch.slice(-200);
+      localStorage.setItem('wia.v1', JSON.stringify(o));
+    } catch (e) {}
+  })();
+  </script>
+  <script>
+  /* one-time: the extra 45-minute session on 2026-12-06 that was never studied.
+     It is the only 45-minute row that day starting between the end of his 04:12
+     run and 15:14, and none of his four real runs start in that window. It is
+     removed the way the app removes a session (sdel, so sync keeps it out) and
+     kept in dupArchive. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || o.dup45Fix1) return;
+      if (!Array.isArray(o.sessions)) { o.dup45Fix1 = 1; localStorage.setItem('wia.v1', JSON.stringify(o)); return; }
+      var lo = 1796524531863, hi = 1796562840000, cand = [];
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || s.date !== '2026-12-06') continue;
+        if (Math.round(Number(s.secs) || 0) !== 2700) continue;
+        var st = Number(s.start) || 0;
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0c0e" />
+<meta http-equiv="Cache-Control" content="no-store" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon-192.png" />
+<title>Where I'm At</title>
+  <script>
+  (function () {
+    var HOST = 'where-im-at-push.yousefmuhammad217.workers.dev';
+    var f = window.fetch;
+    if (!f) return;
+    window.fetch = function (u, o) {
+      try {
+        var s = typeof u === 'string' ? u : (u && u.url) || '';
+        if (s.indexOf(HOST) >= 0 && /\/(sync|file|filelist|apps)\?/.test(s)) {
+          var k = null;
+          try { k = localStorage.getItem('wia.synck'); } catch (e) {}
+          if (!k) return Promise.resolve(new Response('{"ok":false,"err":401}', { status: 401, headers: { 'content-type': 'application/json' } }));
+          if (k) {
+            var n = s.replace(/([?&]k=)[^&]*/, '$1' + encodeURIComponent(k));
+            if (n !== s) { u = typeof u === 'string' ? n : new Request(n, u); }
+          }
+        }
+      } catch (e) {}
+      return f.call(this, u, o);
+    };
+  })();
+  </script>
+  <script>
+  /* one run, one row: if two live copies of the app both saved the same session,
+     the extra row is dropped before the app reads the store, so today's total
+     cannot double. The dropped row is kept in dupArchive and recorded in sdel,
+     the same way the app records its own deletes, so nothing is lost. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw || raw.length < 3) return;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.sessions) || o.sessions.length < 2) return;
+      var keep = [], arch = Array.isArray(o.dupArchive) ? o.dupArchive : [], gone = 0;
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || !s.id) continue;
+        var at = -1;
+        for (var k = 0; k < keep.length; k++) {
+          var t = keep[k];
+          if (!t || t.manual || s.manual) continue;
+          if ((t.date || '') !== (s.date || '')) continue;
+          if ((t.taskId || '') !== (s.taskId || '')) continue;
+          var x = Number(t.start) || 0, y = Number(s.start) || 0;
+          if (!x || !y || Math.abs(x - y) > 3000) continue;
+          at = k; break;
+        }
+        if (at < 0) { keep.push(s); continue; }
+        var was = keep[at];
+        var loser = (Number(s.secs) || 0) > (Number(was.secs) || 0) ? was : s;
+        if (loser === was) keep[at] = s;
+        arch.push(loser);
+        o.sdel = o.sdel || {};
+        o.sdel[loser.id] = Date.now();
+        gone++;
+      }
+      if (!gone) return;
+      o.sessions = keep;
+      o.dupArchive = arch.slice(-200);
+      localStorage.setItem('wia.v1', JSON.stringify(o));
+    } catch (e) {}
+  })();
+  </script>
+  <script>
+  /* one-time: the extra 45-minute session on 2026-12-06 that was never studied.
+     It is the only 45-minute row that day starting between the end of his 04:12
+     run and 15:14, and none of his four real runs start in that window. It is
+     removed the way the app removes a session (sdel, so sync keeps it out) and
+     kept in dupArchive. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || o.dup45Fix1) return;
+      if (!Array.isArray(o.sessions)) { o.dup45Fix1 = 1; localStorage.setItem('wia.v1', JSON.stringify(o)); return; }
+      var lo = 1796524531863, hi = 1796562840000, cand = [];
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || s.date !== '2026-12-06') continue;
+        if (Math.round(Number(s.secs) || 0) !== 2700) continue;
+        var st = Number(s.start) || 0;
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0c0e" />
+<meta http-equiv="Cache-Control" content="no-store" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon-192.png" />
+<title>Where I'm At</title>
+  <script>
+  (function () {
+    var HOST = 'where-im-at-push.yousefmuhammad217.workers.dev';
+    var f = window.fetch;
+    if (!f) return;
+    window.fetch = function (u, o) {
+      try {
+        var s = typeof u === 'string' ? u : (u && u.url) || '';
+        if (s.indexOf(HOST) >= 0 && /\/(sync|file|filelist|apps)\?/.test(s)) {
+          var k = null;
+          try { k = localStorage.getItem('wia.synck'); } catch (e) {}
+          if (!k) return Promise.resolve(new Response('{"ok":false,"err":401}', { status: 401, headers: { 'content-type': 'application/json' } }));
+          if (k) {
+            var n = s.replace(/([?&]k=)[^&]*/, '$1' + encodeURIComponent(k));
+            if (n !== s) { u = typeof u === 'string' ? n : new Request(n, u); }
+          }
+        }
+      } catch (e) {}
+      return f.call(this, u, o);
+    };
+  })();
+  </script>
+  <script>
+  /* one run, one row: if two live copies of the app both saved the same session,
+     the extra row is dropped before the app reads the store, so today's total
+     cannot double. The dropped row is kept in dupArchive and recorded in sdel,
+     the same way the app records its own deletes, so nothing is lost. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw || raw.length < 3) return;
+      var o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.sessions) || o.sessions.length < 2) return;
+      var keep = [], arch = Array.isArray(o.dupArchive) ? o.dupArchive : [], gone = 0;
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || !s.id) continue;
+        var at = -1;
+        for (var k = 0; k < keep.length; k++) {
+          var t = keep[k];
+          if (!t || t.manual || s.manual) continue;
+          if ((t.date || '') !== (s.date || '')) continue;
+          if ((t.taskId || '') !== (s.taskId || '')) continue;
+          var x = Number(t.start) || 0, y = Number(s.start) || 0;
+          if (!x || !y || Math.abs(x - y) > 3000) continue;
+          at = k; break;
+        }
+        if (at < 0) { keep.push(s); continue; }
+        var was = keep[at];
+        var loser = (Number(s.secs) || 0) > (Number(was.secs) || 0) ? was : s;
+        if (loser === was) keep[at] = s;
+        arch.push(loser);
+        o.sdel = o.sdel || {};
+        o.sdel[loser.id] = Date.now();
+        gone++;
+      }
+      if (!gone) return;
+      o.sessions = keep;
+      o.dupArchive = arch.slice(-200);
+      localStorage.setItem('wia.v1', JSON.stringify(o));
+    } catch (e) {}
+  })();
+  </script>
+  <script>
+  /* one-time: the extra 45-minute session on 2026-12-06 that was never studied.
+     It is the only 45-minute row that day starting between the end of his 04:12
+     run and 15:14, and none of his four real runs start in that window. It is
+     removed the way the app removes a session (sdel, so sync keeps it out) and
+     kept in dupArchive. */
+  (function () {
+    try {
+      var raw = localStorage.getItem('wia.v1');
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || o.dup45Fix1) return;
+      if (!Array.isArray(o.sessions)) { o.dup45Fix1 = 1; localStorage.setItem('wia.v1', JSON.stringify(o)); return; }
+      var lo = 1796524531863, hi = 1796562840000, cand = [];
+      for (var i = 0; i < o.sessions.length; i++) {
+        var s = o.sessions[i];
+        if (!s || s.date !== '2026-12-06') continue;
+        if (Math.round(Number(s.secs) || 0) !== 2700) continue;
+        var st = Number(s.start) || 0;
         if (st <= lo || st > hi) continue;
         cand.push(s);
       }
